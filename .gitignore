@@ -1,0 +1,58 @@
+# Python cache and bytecode
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual environments
+.venv/
+venv/
+env/
+ENV/
+nohup*
+# Packaging
+build/
+dist/
+*.egg-info/
+pip-wheel-metadata/
+
+# IDE / editor
+.vscode/
+.idea/
+*.sublime-project
+*.sublime-workspace
+
+# Jupyter
+.ipynb_checkpoints
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Logs and databases
+*.log
+*.sqlite3
+
+# Environment files (may contain secrets)
+.env
+.env.*
+
+# Large data and model artifacts (do NOT commit datasets or trained models)
+data/
+models/
+
+# TensorFlow / Keras artifacts
+*.h5
+*.keras
+saved_model/
+checkpoint
+checkpoint-*
+*.ckpt
+
+# Raster imagery (covered by data/, but included for safety)
+*.tif
+*.tiff
+
+# Temporary files
+tmp/
+temp/
+
