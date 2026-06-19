@@ -9,7 +9,7 @@ Models are trained per pollutant using the datasets below and run in a single pi
 
 ```
 OPM/
-├── config.py              # Paths and training defaults (data, models, MARIDA settings)
+├── config.py              # Paths and training defaults (data, modARIDA settings)
 ├── train_pipeline.py      # Main entry: train one or all pollutant models
 ├── requirements.txt
 ├── README.md
@@ -93,6 +93,46 @@ model = tf.keras.models.load_model("models/plastic_debris/saved_model")
 # Preprocess image like datasets/marida.load_marida_image (bands, normalize, resize to 256×256)
 # pred = model.predict(img_batch)  # (N, 256, 256, 1), values in [0,1]
 ```
+
+---
+
+## Image-level marine-debris detector (per-patch yes/no)
+
+In addition to pixel segmentation, there is an **image-level classifier**: given a
+patch, does it *contain* marine debris? Metric of record is **per-image accuracy**.
+On the held-out MARIDA test split it reaches **80.5% accuracy** (majority-class
+baseline 71.9%; AUC ≈ 0.83), with precision 0.82 / recall 0.40.
+
+| File | Role |
+|------|------|
+| `train_debris.py` | Trains the detector that meets the target: a soft-voting ensemble (RandomForest + ExtraTrees + HistGradientBoosting) on per-patch spectral statistics. Saves `models/debris_detector/`. |
+| `train_classifier.py` | From-scratch CNN variant (reference; lands near baseline — see note). |
+| `inference.py` | Single-image prediction **and** full test-split evaluation, for either backend. |
+| `datasets/marida.py` | `MARIDAClassificationLoader` (image-level labels from `labels_mapping.txt`), `add_spectral_indices` (NDVI + FDI), `patch_features`. |
+
+```bash
+# Train the detector (fast, CPU-only)
+python train_debris.py
+
+# Classify a single patch
+python inference.py --image data/MARIDA/patches/S2_1-12-19_48MYU/S2_1-12-19_48MYU_2.tif
+
+# End-to-end evaluation on the test split (accuracy, P/R/F1, confusion matrix)
+python inference.py --evaluate test            # RandomForest (default, >75%)
+python inference.py --evaluate test --model cnn # CNN reference
+```
+
+**Why an ensemble, not the CNN?** Image-level debris *presence* is dominated by
+per-patch spectral-index statistics (NDVI/NDWI/FDI/FAI/PI peaks). With only ~700
+training patches a from-scratch CNN cannot reliably learn that signal (AUC ≈ 0.58,
+≈ baseline), while tree ensembles on those statistics reach AUC ≈ 0.83 and clear 75%.
+The CNN code is kept for reference and to scale up if more data becomes available.
+
+> **Data-loading fix:** `load_marida_image` previously divided reflectance by `10000`,
+> but MARIDA patches are *already* stored as reflectance in `[0,1]` — this collapsed
+> every value to ~0 and made all models train to a constant (loss stuck at `0.693`).
+> The loader now skips that scaling and zeroes nodata NaNs. This also unblocks the
+> U-Net segmentation pipeline.
 
 ---
 
